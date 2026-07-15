@@ -1,8 +1,8 @@
 <template>
-  <v-container class="PlayerLeaderboard" fluid>
+  <v-container class="PlayerLeaderboard px-0" fluid>
     <v-data-table
       item-key="steamId"
-      class="elevation-1"
+      class="glass-table custom-table"
       :loading="isLoading"
       :loading-text="$t('misc.LoadText')"
       :headers="headers"
@@ -13,29 +13,43 @@
       ref="PlayerLeaderboardTable"
       :expanded="[]"
       show-expand
+      :items-per-page="10"
     >
-      <template v-slot:top>
-        <v-toolbar flat>
-          {{ $t("misc.PLeader") }}
-        </v-toolbar>
-      </template>
       <template v-slot:item.name="{ item }">
-        <router-link :to="{ path: '/user/' + item.steamId }">
+        <router-link :to="{ path: '/user/' + item.steamId }" class="primary--text font-weight-black hover-link">
           {{ item.name }}
         </router-link>
       </template>
-      <template v-slot:expanded-item="{ item }" class="text-center">
-        <td :colspan="headers.length">
+
+      <template v-slot:item.average_rating="{ item }">
+        <v-chip small label color="secondary" outlined class="font-weight-black rounded-lg">
+          {{ item.average_rating }}
+        </v-chip>
+      </template>
+
+      <template v-slot:item.actions="{ item }">
+        <v-btn
+          depressed
+          color="primary"
+          class="black--text font-weight-black rounded-lg neon-btn-small"
+          :to="{ path: '/user/' + item.steamId }"
+          x-small
+        >
+          {{ $t("misc.View") }}
+        </v-btn>
+      </template>
+
+      <template v-slot:expanded-item="{ item }">
+        <td :colspan="headers.length" class="pa-0 expanded-zone border-bottom">
           <v-data-table
             item-key="steamId"
-            class="elevation-1"
+            class="transparent dense-table"
             :headers="additionalHeaders"
             hide-default-footer
             dense
             :key="item.steamId"
             :items="[item]"
             disable-sort
-            :colspan="headers.length"
           />
         </td>
       </template>
@@ -102,6 +116,12 @@ export default {
           text: this.$t("PlayerStats.Rating"),
           value: "average_rating",
           groupable: false
+        },
+        {
+          text: "",
+          value: "actions",
+          groupable: false,
+          align: "end"
         },
         {
           text: "",
@@ -177,3 +197,18 @@ export default {
   }
 };
 </script>
+
+<style scoped>
+.border-bottom {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.expanded-zone {
+  background: rgba(0, 0, 0, 0.2) !important;
+}
+
+.dense-table ::v-deep th {
+  font-size: 0.75rem !important;
+  color: var(--neon-purple) !important;
+}
+</style>

@@ -1,7 +1,7 @@
 <template>
   <v-data-table
     item-key="name"
-    class="elevation-1"
+    class="glass-table custom-table"
     :loading="isLoading"
     :loading-text="$t('misc.LoadText')"
     :headers="headers"
@@ -14,51 +14,101 @@
       <router-link
         :to="{ path: '/match/' + item.id }"
         v-if="item.match_status != 'Cancelled'"
+        class="primary--text font-weight-black text-decoration-none hover-link"
       >
-        {{ item.id }}
+        #{{ item.id }}
       </router-link>
-      <div v-else>
-        {{ item.id }}
+      <div v-else class="grey--text font-weight-bold">
+        #{{ item.id }}
       </div>
     </template>
-    <template v-slot:item.owner="{ item }">
-      <router-link :to="{ path: '/user/' + item.user_id }">
-        {{ item.owner }}
-      </router-link>
-    </template>
+    
     <template v-slot:item.team1_string="{ item }">
       <router-link
         :to="{ path: '/teams/' + item.team1_id }"
         v-if="item.team1_id !== null"
+        class="white--text font-weight-bold text-decoration-none hover-link"
       >
         {{ item.team1_string }}
       </router-link>
-      <div v-else>
+      <div v-else class="white--text opacity-70">
         {{ item.team1_string }}
       </div>
     </template>
+
     <template v-slot:item.team2_string="{ item }">
       <router-link
         :to="{ path: '/teams/' + item.team2_id }"
         v-if="item.team2_id !== null"
+        class="white--text font-weight-bold text-decoration-none hover-link"
       >
         {{ item.team2_string }}
       </router-link>
-      <div v-else>
+      <div v-else class="white--text opacity-70">
         {{ item.team2_string }}
       </div>
     </template>
-    <template v-slot:top>
-      <div v-if="isMyMatches && isThereCancelledMatches">
-        <v-toolbar flat>
-          <v-toolbar-title>
-            <v-btn primary @click="deleteCancelled" :loading="deletePending">
-              {{ $t("Matches.DeleteButton") }}
-            </v-btn>
-          </v-toolbar-title>
-        </v-toolbar>
+
+    <template v-slot:item.season_name="{ item }">
+      <router-link
+        :to="{ path: '/season/' + item.season_id }"
+        v-if="item.season_id !== null"
+        class="primary--text font-weight-bold letter-spacing-1 text-decoration-none hover-link"
+      >
+        {{ item.season_name }}
+      </router-link>
+      <div v-else class="grey--text opacity-70">
+        -
       </div>
-      <div v-else />
+    </template>
+
+    <template v-slot:item.match_status="{ item }">
+      <v-chip
+        small
+        label
+        :color="getStatusColor(item.match_status)"
+        class="font-weight-black text-uppercase rounded-lg px-3"
+        outlined
+      >
+        <v-icon left x-small v-if="item.match_status.includes('Live')">mdi-circle</v-icon>
+        {{ item.match_status }}
+      </v-chip>
+    </template>
+
+    <template v-slot:item.owner="{ item }">
+      <router-link
+        :to="{ path: '/user/' + item.user_id }"
+        v-if="item.user_id != null"
+        class="secondary--text font-weight-bold text-decoration-none hover-link"
+      >
+        {{ item.owner }}
+      </router-link>
+      <div v-else class="grey--text opacity-70">
+        {{ item.owner }}
+      </div>
+    </template>
+
+    <template v-slot:item.actions="{ item }">
+      <v-btn
+        depressed
+        color="primary"
+        class="black--text font-weight-black rounded-lg neon-btn-small"
+        :to="{ path: '/match/' + item.id }"
+        v-if="item.match_status != 'Cancelled'"
+        x-small
+      >
+        {{ $t("misc.View") }}
+      </v-btn>
+    </template>
+
+    <template v-slot:top>
+      <div class="d-flex align-center px-4 py-2 border-bottom" v-if="isMyMatches && isThereCancelledMatches">
+        <v-spacer />
+        <v-btn color="cyber-pink" depressed rounded small @click="deleteCancelled" :loading="deletePending" class="black--text font-weight-black">
+          <v-icon left size="16">mdi-delete-sweep</v-icon>
+          {{ $t("Matches.DeleteButton") }}
+        </v-btn>
+      </div>
     </template>
   </v-data-table>
 </template>
@@ -71,10 +121,13 @@ export default {
   data() {
     return {
       matches: [],
+      seasons: [],
       isLoading: true,
       isThereCancelledMatches: false,
       totalMatches: -1,
-      options: {},
+      options: {
+        itemsPerPage: 10
+      },
       deletePending: false
     };
   },
@@ -101,8 +154,18 @@ export default {
           sortable: false
         },
         {
+          text: this.$t("Navbar.Seasons"),
+          value: "season_name"
+        },
+        {
           text: this.$t("Matches.Owner"),
           value: "owner"
+        },
+        {
+          text: "",
+          value: "actions",
+          sortable: false,
+          align: "end"
         }
       ];
     },
@@ -121,6 +184,12 @@ export default {
   methods: {
     async pushMatchData(resultArray) {
       this.isLoading = true;
+      if (this.seasons.length === 0) {
+        let allSeasons = await this.GetAllSeasons();
+        if (typeof allSeasons !== "string") {
+          this.seasons = allSeasons;
+        }
+      }
       let matches = [];
       let matchString;
       let team1Score,
@@ -140,7 +209,13 @@ export default {
           (match.cancelled == 0 || match.cancelled == null) &&
           match.start_time != null
         ) {
-          matchString = `Live, ${team1Score}:${team2Score} vs ${match.team2_string}`;
+          if (match.max_maps > 1) {
+            let t1MapScore = match.team1_mapscore == undefined ? 0 : match.team1_mapscore;
+            let t2MapScore = match.team2_mapscore == undefined ? 0 : match.team2_mapscore;
+            matchString = `Live, ${team1Score}-(${t1MapScore}:${t2MapScore})-${team2Score} vs ${match.team2_string}`;
+          } else {
+            matchString = `Live, ${team1Score}:${team2Score} vs ${match.team2_string}`;
+          }
         } else if (team1Score < team2Score) {
           matchString = `Lost, ${team1Score}:${team2Score} vs ${match.team2_string}`;
         } else if (team1Score > team2Score) {
@@ -154,6 +229,14 @@ export default {
         } else if (match.winner == match.team2_id) {
           matchString = `Forfeit loss vs ${match.team2_string}`;
         }
+        
+        if (match.season_id) {
+          const matchedSeason = this.seasons.find(s => s.id === match.season_id);
+          match.season_name = matchedSeason ? matchedSeason.name : `Season ${match.season_id}`;
+        } else {
+          match.season_name = "-";
+        }
+
         match.match_status = matchString;
         if (match.cancelled == 1) this.isThereCancelledMatches = true;
         await matches.push(match);
@@ -198,7 +281,25 @@ export default {
       this.isLoading = true;
       this.isThereCancelledMatches = false;
       await this.pageUpdate();
+    },
+    getStatusColor(status) {
+      if (!status) return "grey";
+      if (status.includes("Won")) return "success";
+      if (status.includes("Lost")) return "error";
+      if (status.includes("Live")) return "primary";
+      if (status.includes("Cancelled")) return "grey darken-1";
+      return "secondary";
     }
   }
 };
 </script>
+
+<style scoped>
+.border-bottom {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.opacity-70 {
+  opacity: 0.7;
+}
+</style>

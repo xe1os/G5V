@@ -1,94 +1,57 @@
 <template>
-  <v-footer padless>
-    <v-card class="flex primary" flat tile>
-      <v-card-title class="secondary">
-        <v-spacer />
-        <v-tooltip v-if="!$vuetify.theme.dark" top>
-          <template v-slot:activator="{ on }">
-            <v-btn v-on="on" small icon @click="darkMode">
-              <v-icon class="mr-1">mdi-moon-waxing-crescent</v-icon>
-            </v-btn>
-          </template>
-          <span>{{ $t("Navbar.DarkMode") }}</span>
-        </v-tooltip>
-        <v-tooltip v-if="$vuetify.theme.dark" top>
-          <template v-slot:activator="{ on }">
-            <v-btn v-on="on" small icon @click="darkMode">
-              <v-icon class="r-3">mdi-weather-sunny</v-icon>
-            </v-btn>
-          </template>
-          <span>{{ $t("Navbar.DarkMode") }}</span>
-        </v-tooltip>
-        <v-menu top offset-y open-on-hover>
-          <template v-slot:activator="{ on, attrs }">
-            <v-btn class="mx-4" icon small v-bind="attrs" v-on="on">
-              <v-icon size="24px">
-                mdi-translate
-              </v-icon>
-            </v-btn>
-          </template>
-          <v-list>
-            <v-list-item
-              v-for="(item, index) in languages"
-              :key="index"
-              @click="handleLanguage(item.Code)"
+  <v-footer padless class="transparent mt-auto pb-4 pt-12">
+    <v-container>
+      <v-card class="glass-card px-8 py-6" flat>
+        <v-layout wrap align-center>
+          <!-- Brand & Info -->
+          <v-flex xs12 sm4 class="text-center text-sm-left mb-4 mb-sm-0">
+            <div
+              class="primary--text font-weight-black headline mb-1 font-orbitron title-glow"
             >
-              <v-list-item-title>{{ item.Language }}</v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </v-menu>
-        <v-tooltip top>
-          <template v-slot:activator="{ on, attrs }">
-            <v-btn
-              class="mx-4"
-              icon
-              small
-              v-bind="attrs"
-              v-on="on"
-              :to="'/metrics'"
-            >
-              <v-icon size="24px">
-                mdi-information
-              </v-icon>
-            </v-btn>
-          </template>
-          <span>{{ $t("Footer.metrics") }}</span>
-        </v-tooltip>
-      </v-card-title>
+              {{ brandingName }}
+            </div>
+            <div class="caption grey--text text--lighten-1 letter-spacing-1">
+              {{ $t("Footer.powered") }}
+            </div>
+          </v-flex>
 
-      <v-card-text class="py-2 text-center">
-        {{ new Date().getFullYear() }} —
-        <strong>{{ $t("Footer.company") }}</strong> —
-        {{ $t("Footer.powered") }}
-      </v-card-text>
-    </v-card>
+          <!-- Copyright -->
+          <v-flex xs12 sm8 class="text-center text-sm-right mt-4 mt-sm-0">
+            <div class="caption grey--text letter-spacing-1">
+              &copy; {{ new Date().getFullYear() }} —
+              <span class="primary--text font-weight-black">{{
+                $t("Footer.company")
+              }}</span>
+            </div>
+          </v-flex>
+        </v-layout>
+      </v-card>
+    </v-container>
   </v-footer>
 </template>
+
 <script>
 export default {
   name: "Footer",
   data() {
     return {
       languages: [
-        {
-          Language: "English",
-          Code: "en"
-        },
-        {
-          Language: "Français",
-          Code: "fr"
-        },
-        {
-          Language: "日本語",
-          Code: "jp"
-        }
+        { Language: "English", Code: "en" },
+        { Language: "Français", Code: "fr" },
+        { Language: "日本語", Code: "jp" }
       ]
     };
   },
+  computed: {
+    brandingName() {
+      return this.$t("Navbar.BrandingName") !== "Navbar.BrandingName"
+        ? this.$t("Navbar.BrandingName")
+        : "G5V";
+    }
+  },
   methods: {
-    handleLanguage: function(command) {
+    handleLanguage(command) {
       this.ChangeLanguage(command);
-      // Bottom bar with timeout.
     },
     darkMode() {
       this.$vuetify.theme.dark = !this.$vuetify.theme.dark;
@@ -100,12 +63,32 @@ export default {
     const theme = localStorage.getItem("theme");
     if (language) this.$i18n.locale = language;
     if (theme) {
-      if (theme == "true") {
-        this.$vuetify.theme.dark = true;
-      } else {
-        this.$vuetify.theme.dark = false;
-      }
+      this.$vuetify.theme.dark = theme === "true";
     }
   }
 };
 </script>
+
+<style scoped>
+.font-orbitron {
+  font-family: "Orbitron", sans-serif !important;
+}
+
+.title-glow {
+  text-shadow: 0 0 10px rgba(0, 242, 255, 0.4);
+}
+
+.letter-spacing-1 {
+  letter-spacing: 1px !important;
+}
+
+.nav-btn {
+  color: rgba(255, 255, 255, 0.6) !important;
+  transition: all 0.3s ease;
+}
+
+.nav-btn:hover {
+  color: var(--neon-cyan) !important;
+  transform: translateY(-2px);
+}
+</style>

@@ -1,7 +1,7 @@
 <template>
   <v-data-table
     item-key="name"
-    class="elevation-1"
+    class="glass-table custom-table"
     :loading="isLoading"
     :loading-text="$t('misc.LoadText')"
     :headers="headers"
@@ -14,15 +14,16 @@
       <router-link
         :to="{ path: '/match/' + item.id }"
         v-if="item.match_status != 'Cancelled'"
+        class="primary--text font-weight-black hover-link"
       >
-        {{ item.id }}
+        #{{ item.id }}
       </router-link>
-      <div v-else>
-        {{ item.id }}
+      <div v-else class="grey--text font-weight-bold">
+        #{{ item.id }}
       </div>
     </template>
     <template v-slot:item.owner="{ item }">
-      <router-link :to="{ path: '/user/' + item.user_id }">
+      <router-link :to="{ path: '/user/' + item.user_id }" class="secondary--text font-weight-bold hover-link">
         {{ item.owner }}
       </router-link>
     </template>
@@ -30,10 +31,11 @@
       <router-link
         :to="{ path: '/teams/' + item.team1_id }"
         v-if="item.team1_id !== null"
+        class="white--text font-weight-bold hover-link"
       >
         {{ item.team1_string }}
       </router-link>
-      <div v-else>
+      <div v-else class="white--text font-weight-bold">
         {{ item.team1_string }}
       </div>
     </template>
@@ -41,12 +43,25 @@
       <router-link
         :to="{ path: '/teams/' + item.team2_id }"
         v-if="item.team2_id !== null"
+        class="white--text font-weight-bold hover-link"
       >
         {{ item.team2_string }}
       </router-link>
-      <div v-else>
+      <div v-else class="white--text font-weight-bold">
         {{ item.team2_string }}
       </div>
+    </template>
+    <template v-slot:item.actions="{ item }">
+      <v-btn
+        depressed
+        color="primary"
+        class="black--text font-weight-black rounded-lg neon-btn-small"
+        :to="{ path: '/match/' + item.id }"
+        v-if="item.match_status != 'Cancelled'"
+        x-small
+      >
+        {{ $t("misc.View") }}
+      </v-btn>
     </template>
     <template v-slot:top>
       <div v-if="isMyMatches && isThereCancelledMatches">
@@ -113,6 +128,12 @@ export default {
         {
           text: this.$t("Matches.Owner"),
           value: "owner"
+        },
+        {
+          text: "",
+          value: "actions",
+          sortable: false,
+          align: "end"
         }
       ];
     }
@@ -141,7 +162,18 @@ export default {
               match.team1_id == null ? match.team2_id : match.team1_id;
             const statusRes = await this.GetMatchResult(teamId, match.id);
             match.owner = ownerRes.name;
-            match.match_status = statusRes;
+            
+            // Override Live multi-map status formatting locally
+            if (statusRes.includes("Live") && match.max_maps > 1) {
+              let t1Score = match.team1_score == undefined ? 0 : match.team1_score;
+              let t2Score = match.team2_score == undefined ? 0 : match.team2_score;
+              let t1MapScore = match.team1_mapscore == undefined ? 0 : match.team1_mapscore;
+              let t2MapScore = match.team2_mapscore == undefined ? 0 : match.team2_mapscore;
+              match.match_status = `Live, ${t1Score}-(${t1MapScore}:${t2MapScore})-${t2Score} vs ${match.team2_string}`;
+            } else {
+              match.match_status = statusRes;
+            }
+            
             if (match.cancelled == 1) this.isThereCancelledMatches = true;
             this.matches.push(match);
           });
@@ -165,3 +197,7 @@ export default {
   }
 };
 </script>
+
+<style scoped>
+/* Redundant table styles removed in favor of global App.vue styles */
+</style>

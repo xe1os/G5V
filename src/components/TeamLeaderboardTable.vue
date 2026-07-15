@@ -1,8 +1,8 @@
 <template>
-  <v-container class="TeamLeaderboard" fluid>
+  <v-container class="TeamLeaderboard px-0" fluid>
     <v-data-table
       item-key="index"
-      class="elevation-1"
+      class="glass-table custom-table"
       :loading="isLoading"
       :loading-text="$t('misc.LoadText')"
       :headers="headers"
@@ -11,10 +11,16 @@
       :sort-desc="['wins']"
       ref="TeamLeaderboardTable"
     >
-      <template v-slot:top>
-        <v-toolbar flat>
-          {{ $t("Leaderboard.TTitle") }}
-        </v-toolbar>
+      <template v-slot:item.name="{ item }">
+        <span class="white--text font-weight-black">{{ item.name }}</span>
+      </template>
+
+      <template v-slot:item.wins="{ item }">
+        <span class="success--text font-weight-black">{{ item.wins }}</span>
+      </template>
+
+      <template v-slot:item.losses="{ item }">
+        <span class="error--text font-weight-bold">{{ item.losses }}</span>
       </template>
     </v-data-table>
   </v-container>
@@ -83,3 +89,7 @@ export default {
   }
 };
 </script>
+
+<style scoped>
+/* Redundant table styles removed in favor of global App.vue styles */
+</style>
